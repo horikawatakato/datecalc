@@ -1,7 +1,7 @@
 # ────────────────────────────────────────────
 # ステージ1: 依存パッケージのインストール
 # ────────────────────────────────────────────
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /app
 COPY requirements.txt .
@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 # ステージ2: 実行イメージ
 # ────────────────────────────────────────────
 # builder と同一 base に固定（/install を /usr/local へ移すため、Python バージョンとパス構成を揃える）
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # LABEL / ARG は置かない。理由は2つ:
 #   - OCI ラベルは CI が --label で渡す（docker/metadata-action）ため、同名 LABEL は上書きされ届かない

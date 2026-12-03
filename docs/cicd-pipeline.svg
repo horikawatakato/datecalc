@@ -19,7 +19,7 @@
 <text x="71" y="222" font-size="17" fill="#1F2328" font-family="'Noto Sans JP', sans-serif"><tspan font-weight="bold">test</tspan></text>
 <line x1="71" y1="236" x2="485" y2="236" stroke="#4a6fa5" stroke-width="1"/>
 <text x="71" y="260" font-size="14" fill="#1F2328" font-weight="normal" text-anchor="start" font-family="'Noto Sans JP', sans-serif">1. リポジトリをチェックアウト</text>
-<text x="71" y="282" font-size="14" fill="#1F2328" font-weight="normal" text-anchor="start" font-family="'Noto Sans JP', sans-serif">2. Python 3.12をセットアップ</text>
+<text x="71" y="282" font-size="14" fill="#1F2328" font-weight="normal" text-anchor="start" font-family="'Noto Sans JP', sans-serif">2. Python 3.15をセットアップ</text>
 <text x="71" y="304" font-size="14" fill="#1F2328" font-weight="normal" text-anchor="start" font-family="'Noto Sans JP', sans-serif">3. 依存パッケージをインストール</text>
 <text x="71" y="326" font-size="14" fill="#1F2328" font-weight="normal" text-anchor="start" font-family="'Noto Sans JP', sans-serif">4. pytestを実行（カバレッジ100%必須）</text>
 <line x1="278" y1="348" x2="278" y2="408" stroke="#1F2328" stroke-width="1.8"/>

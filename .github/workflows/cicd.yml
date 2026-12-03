@@ -48,7 +48,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.12'   # app/Dockerfile の python:3.12-slim に合わせる
+          python-version: '3.15'   # app/Dockerfile の python:3.15-slim に合わせる
           cache: pip
           cache-dependency-path: |
             app/requirements.txt
