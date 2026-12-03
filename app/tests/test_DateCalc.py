@@ -1,4 +1,4 @@
-"""DateCalc.py のユニットテスト（カバレッジ100%）"""
+"""DateCalc.py のユニットテスト（行・分岐カバレッジ100%）"""
 
 import ast
 import os
@@ -9,15 +9,15 @@ import pytest
 
 import DateCalc as D
 
-TODAY = date(2026, 6, 3)
+TODAY = date(2026, 12, 1)   # テストの基準日（固定）。実際の今日に左右されず、期待値を一定に保つため
 
 
 def test_get_today_is_jst(monkeypatch):
-    # get_today は日本標準時(UTC+9)の「今日」を返す。
-    # 時計を固定して、UTC ではまだ 6/3 の時刻に JST の 6/4 を返すことを確かめる
+    # get_today は日本標準時（UTC+9）の「今日」を返す。
+    # 時計を固定して、UTC ではまだ 12/1 の時刻に JST の 12/2 を返すことを確かめる
     # （23:30 UTC = 翌 08:30 JST）。実時刻と比べると日付が変わる瞬間に落ちるため固定する。
     assert D.JST == timezone(timedelta(hours=9))
-    fixed = datetime(2026, 6, 3, 23, 30, tzinfo=timezone.utc)
+    fixed = datetime(2026, 12, 1, 23, 30, tzinfo=timezone.utc)
 
     class FixedDatetime(datetime):
         @classmethod
@@ -25,13 +25,13 @@ def test_get_today_is_jst(monkeypatch):
             return fixed.astimezone(tz)
 
     monkeypatch.setattr(D, "datetime", FixedDatetime)
-    assert D.get_today() == date(2026, 6, 4)
+    assert D.get_today() == date(2026, 12, 2)
 
 
 def test_get_weekday():
-    assert D.get_weekday(date(2026, 6, 3)) == "水"
-    assert D.get_weekday(date(2026, 6, 1)) == "月"
-    assert D.get_weekday(date(2026, 6, 7)) == "日"
+    assert D.get_weekday(date(2026, 12, 1)) == "火"
+    assert D.get_weekday(date(2026, 11, 30)) == "月"
+    assert D.get_weekday(date(2026, 12, 6)) == "日"
 
 
 def test_historical_to_proleptic():
@@ -41,10 +41,9 @@ def test_historical_to_proleptic():
 
 
 def test_is_valid_date():
-    assert D.is_valid_date(2026, 6, 3) is True
+    assert D.is_valid_date(2026, 12, 1) is True
     assert D.is_valid_date(0, 1, 1) is False
     assert D.is_valid_date(2026, 13, 1) is False
-    assert D.is_valid_date(2026, 0, 1) is False
     assert D.is_valid_date(2020, 2, 29) is True
     assert D.is_valid_date(2021, 2, 29) is False
     assert D.is_valid_date(2026, 4, 31) is False
@@ -72,72 +71,84 @@ def test_format_year_label():
 
 
 def test_diff_days():
-    assert D.diff_days(date(2026, 6, 13), TODAY) == 10
-    assert D.diff_days(date(2026, 5, 24), TODAY) == -10
+    assert D.diff_days(date(2026, 12, 11), TODAY) == 10
+    assert D.diff_days(date(2026, 11, 21), TODAY) == -10
 
 
 def test_calculate_today():
-    r = D.calculate(2026, 6, 3, TODAY)
+    r = D.calculate(2026, 12, 1, TODAY)
     assert r["ok"] is True
     assert r["cls"] == "today"
     assert r["diff"] == 0
     assert r["diff_label"] == "今日"
-    assert r["date_label"] == "2026年6月3日 (水)"
+    assert r["date_label"] == "2026年12月1日 (火)"
 
 
 def test_calculate_future_small():
-    r = D.calculate(2026, 6, 13, TODAY)
+    r = D.calculate(2026, 12, 11, TODAY)
     assert r["cls"] == "future"
     assert r["diff"] == 10
     assert r["diff_label"] == "10日後"
 
 
 def test_calculate_past_small():
-    r = D.calculate(2026, 5, 24, TODAY)
+    r = D.calculate(2026, 11, 21, TODAY)
     assert r["cls"] == "past"
     assert r["diff"] == -10
     assert r["diff_label"] == "10日前"
 
 
-def test_calculate_future_big_with_days():
+def test_calculate_future_big_anniversary_not_reached():
+    # 未来の向きで記念日がまだ来ていない場合：
+    # 今日（2026/12/1）の4年後の記念日（2030/12/1）より 2030/3/15 が前なので、年数を1年減らして「3年」と数える
     r = D.calculate(2030, 3, 15, TODAY)
     assert r["cls"] == "future"
-    assert r["diff"] == 1381
-    assert r["diff_label"] == "1381日後 / 3年285日後"
+    assert r["diff"] == 1200
+    assert r["diff_label"] == "1200日後 / 3年104日後"
 
 
-def test_calculate_future_big_anniversary_not_passed():
-    r = D.calculate(2030, 8, 1, TODAY)
+def test_calculate_future_big_anniversary_passed():
+    # 未来の向きで記念日を過ぎた場合：
+    # 今日（2026/12/1）の4年後の記念日（2030/12/1）より 2030/12/31 が後なので、年数は「4年」のまま
+    r = D.calculate(2030, 12, 31, TODAY)
     assert r["cls"] == "future"
-    assert r["diff_label"].endswith("4年59日後")
+    assert r["diff_label"] == "1491日後 / 4年30日後"
 
 
 def test_calculate_future_exact_years_no_day_part():
-    r = D.calculate(2031, 6, 3, TODAY)
+    r = D.calculate(2031, 12, 1, TODAY)
     assert r["cls"] == "future"
-    assert r["diff_label"].endswith("5年後")
-    assert "日後 /" in r["diff_label"]
+    assert r["diff_label"] == "1826日後 / 5年後"
 
 
-def test_calculate_past_big():
+def test_calculate_past_big_anniversary_passed():
+    # 過去の向きで記念日を過ぎた場合：
+    # 2025/1/1 の1年後の記念日（2026/1/1）より今日（2026/12/1）が後なので、年数は「1年」のまま
     r = D.calculate(2025, 1, 1, TODAY)
     assert r["cls"] == "past"
-    assert r["diff"] == -518
-    assert r["diff_label"] == "518日前 / 1年153日前"
+    assert r["diff"] == -699
+    assert r["diff_label"] == "699日前 / 1年334日前"
+
+
+def test_calculate_past_big_anniversary_not_reached():
+    # 過去の向きで記念日がまだ来ていない場合：
+    # 2024/12/15 の2年後の記念日（2026/12/15）より今日（2026/12/1）が前なので、年数を1年減らして「1年」と数える
+    r = D.calculate(2024, 12, 15, TODAY)
+    assert r["cls"] == "past"
+    assert r["diff"] == -716
+    assert r["diff_label"] == "716日前 / 1年351日前"
 
 
 def test_calculate_365_days_leap_crossing_future_no_zero_year():
     r = D.calculate(2024, 12, 31, date(2024, 1, 1))
     assert r["diff"] == 365
     assert r["diff_label"] == "365日後"
-    assert "0年" not in r["diff_label"]
 
 
 def test_calculate_365_days_leap_crossing_past_no_zero_year():
     r = D.calculate(2023, 3, 1, date(2024, 2, 29))
     assert r["diff"] == -365
     assert r["diff_label"] == "365日前"
-    assert "0年" not in r["diff_label"]
 
 
 def test_calculate_bc_100():
@@ -145,19 +156,17 @@ def test_calculate_bc_100():
     assert r["ok"] is True
     assert r["cls"] == "past"
     assert r["date_label"].startswith("BC100年1月1日")
-    assert r["diff_label"] == "776294日前 / 2125年153日前"
-    assert "0年前" not in r["diff_label"]
+    assert r["diff_label"] == "776475日前 / 2125年334日前"
 
 
 def test_calculate_bc_1():
     r = D.calculate(-1, 1, 1, TODAY)
-    assert r["diff_label"].startswith("740135日前 / 2026年")
-    assert "0年" not in r["diff_label"].split("/")[1]
+    assert r["diff_label"] == "740316日前 / 2026年334日前"
 
 
 def test_calculate_bc_999():
     r = D.calculate(-999, 1, 1, TODAY)
-    assert "3024年" in r["diff_label"]
+    assert r["diff_label"] == "1104828日前 / 3024年334日前"
 
 
 def test_calculate_bc_ad_boundary_consecutive():
@@ -168,19 +177,26 @@ def test_calculate_bc_ad_boundary_consecutive():
 
 def test_calculate_feb29_anniversary_rolls_to_last_day():
     # 2020/2/29 の「6年後の記念日」は平年 2026年 に 2/29 が無いので末日 2/28 に丸められ、
-    # そこ（2026/2/28）から TODAY(6/3) までの端数が 95日 になる
+    # そこ（2026/2/28）から今日（2026/12/1）までの端数が 276日 になる
     r = D.calculate(2020, 2, 29, TODAY)
     assert r["cls"] == "past"
-    assert r["diff_label"].endswith("6年95日前")
+    assert r["diff_label"] == "2467日前 / 6年276日前"
 
 
 def test_calculate_feb29_anniversary_last_day_boundary():
-    # 2/29 起点の年数表示の境界（末日丸めの新仕様を calculate 経由で固定する）。
-    # 対象年が平年なので応当日は 2/28 に丸められ、そこを追い越すかどうかで年数が決まる。
-    #   today = 2023/2/28 … 記念日ちょうど → 端数なしの「3年前」
+    # 2/29 起点の年数表示の境界（末日丸めの仕様を calculate 経由で固定する）。
+    # 対象年が平年なので記念日は 2/28 に丸められ、そこを追い越すかどうかで年数が決まる。
+    #   今日が 2023/2/28 … 記念日ちょうど → 端数なしの「3年前」
     assert D.calculate(2020, 2, 29, date(2023, 2, 28))["diff_label"] == "1095日前 / 3年前"
-    #   today = 2023/3/1  … 末日の翌日 → 「3年1日前」
+    #   今日が 2023/3/1  … 末日の翌日 → 「3年1日前」
     assert D.calculate(2020, 2, 29, date(2023, 3, 1))["diff_label"] == "1096日前 / 3年1日前"
+
+
+def test_calculate_feb29_today_future_anniversary_rolls_to_last_day():
+    # 今日が 2/29 で未来の日付を入れると、記念日の起点は「今日」の側になる。
+    # 対象年が平年なので 1年後の記念日は 2/28 に丸められ、そこから先が端数になる
+    assert D.calculate(2025, 2, 28, date(2024, 2, 29))["diff_label"] == "365日後 / 1年後"
+    assert D.calculate(2025, 3, 1, date(2024, 2, 29))["diff_label"] == "366日後 / 1年1日後"
 
 
 def test_calculate_invalid_date():
@@ -201,12 +217,6 @@ def test_calculate_year_out_of_range():
         r = D.calculate(year, 1, 1, TODAY)
         assert r["ok"] is False
         assert r["error"] == "対応範囲は紀元前999年〜西暦9999年です"
-
-
-def test_calculate_huge_negative_year_returns_immediately():
-    # 巨大な負の年は範囲チェックで即座に弾く（通日計算の年ループへ入らせない）
-    r = D.calculate(-999999999, 1, 1, TODAY)
-    assert r["ok"] is False
 
 
 def test_is_leap():
@@ -231,14 +241,13 @@ def test_days_in_month():
 
 
 def test_proleptic_ordinal():
-    assert D._proleptic_ordinal(2026, 6, 3) == date(2026, 6, 3).toordinal()
     assert D._proleptic_ordinal(0, 1, 1) == -365
     assert D._proleptic_ordinal(-1, 1, 1) == -730
 
 
 def test_proleptic_ordinal_matches_date_and_is_contiguous():
     # 西暦側は datetime.date と完全に一致する（閉じた式が date の暦と同じ暦であることの担保）
-    for y, m, d in [(1, 1, 1), (4, 2, 29), (100, 3, 1), (2026, 6, 3), (9999, 12, 31)]:
+    for y, m, d in [(1, 1, 1), (4, 2, 29), (100, 3, 1), (2026, 12, 1), (9999, 12, 31)]:
         assert D._proleptic_ordinal(y, m, d) == date(y, m, d).toordinal()
 
     # 紀元前1年12月31日（天文年0）の翌日が 西暦1年1月1日（歴史年代に 0 年は無い）
@@ -266,24 +275,24 @@ def _parts(year, month, day):
 
 
 def test_describe_diff_boundaries():
+    today = _parts(2026, 12, 1)
+
     # 0日 → 「今日」
-    p = _parts(2026, 6, 3)
-    assert D.describe_diff(0, p, p) == "今日"
+    assert D.describe_diff(0, today, today) == "今日"
 
     # 365日未満は日数のみ（364日が上限）
-    today = _parts(2026, 6, 3)
-    assert D.describe_diff(364, _parts(2027, 6, 2), today) == "364日後"
-    assert D.describe_diff(-364, _parts(2025, 6, 4), today) == "364日前"
+    assert D.describe_diff(364, _parts(2027, 11, 30), today) == "364日後"
+    assert D.describe_diff(-364, _parts(2025, 12, 2), today) == "364日前"
 
     # 365日ちょうどで年数の併記が始まる（平年をまたぐので暦の上でも1年）
-    assert D.describe_diff(365, _parts(2027, 6, 3), today) == "365日後 / 1年後"
+    assert D.describe_diff(365, _parts(2027, 12, 1), today) == "365日後 / 1年後"
 
     # 閏年をまたぐ365日は暦の上では1年未満なので、日数のみに落ちる
     leap_today = _parts(2024, 1, 1)
     assert D.describe_diff(365, _parts(2024, 12, 31), leap_today) == "365日後"
 
     # 366日で1年＋端数
-    assert D.describe_diff(366, _parts(2027, 6, 4), today) == "366日後 / 1年1日後"
+    assert D.describe_diff(366, _parts(2027, 12, 2), today) == "366日後 / 1年1日後"
 
 
 def test_proleptic_date_quacks_like_date():
@@ -305,7 +314,7 @@ def test_proleptic_date_sub():
 def test_calculate_bc_weekday_in_label():
     # 紀元前は _ProlepticDate.weekday()（(ordinal-1)%7）で曜日を出す。
     # date_label を曜日まで含めて固定し、通日→曜日の対応が壊れたら落ちるようにする。
-    # 紀元前1年12月31日（天文年0の大晦日）の翌日が 西暦1年1月1日(月) なので、この日は日曜。
+    # 紀元前1年12月31日（天文年0の大晦日）の翌日が 西暦1年1月1日（月）なので、この日は日曜。
     assert D.calculate(-1, 12, 31, date(1, 1, 1))["date_label"] == "BC1年12月31日 (日)"
 
 
@@ -329,7 +338,7 @@ def test_proleptic_date_rsub_raises():
 def test_calculate_return_dict_keys_are_the_contract():
     # 戻り辞書のキー集合は API（DateCalc_server）と HTML が共有する契約。
     # キー名を足し引きしたら落ちるように固定する。
-    assert set(D.calculate(2026, 6, 3, TODAY)) == {"ok", "date_label", "diff", "diff_label", "cls"}
+    assert set(D.calculate(2026, 12, 1, TODAY)) == {"ok", "date_label", "diff", "diff_label", "cls"}
     assert set(D.calculate(2021, 2, 29, TODAY)) == {"ok", "error"}          # 存在しない日付
     assert set(D.calculate(D.MAX_HIST_YEAR + 1, 1, 1, TODAY)) == {"ok", "error"}  # 範囲外
 

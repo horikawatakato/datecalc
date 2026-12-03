@@ -63,7 +63,7 @@ jobs:
 
       - name: Run tests with coverage
         working-directory: ./app
-        run: pytest --tb=short -v --cov=DateCalc --cov=DateCalc_server --cov-report=term-missing --cov-fail-under=100
+        run: pytest --verbose --tb=short --cov=DateCalc --cov=DateCalc_server --cov-branch --cov-report=term-missing --cov-fail-under=100
 
   # ── ビルドジョブ ─────────────────────────────────────────────────────────────────────────────
   #    app / proxy を常にビルドして tar 出力し、push 用に artifact 保存
