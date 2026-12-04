@@ -30,7 +30,7 @@ def test_index_returns_html(client):
         assert "text/html" in resp.content_type
 
 
-def test_api_today(client):
+def test_api_today_returns_date_and_weekday(client):
     """GET /api/today（ヘルスチェック用）は今日の年月日と曜日を JSON で返す。"""
     resp = client.get("/api/today")
     assert resp.status_code == 200
@@ -38,7 +38,7 @@ def test_api_today(client):
     assert resp.get_json() == {"year": 2026, "month": 12, "day": 1, "weekday": "火"}
 
 
-def test_api_calculate_ok(client):
+def test_api_calculate_valid_date_returns_result(client):
     """正常な year/month/day で差分計算結果（ok=True）が返る。"""
     resp = client.get("/api/calculate", query_string={"year": 2030, "month": 3, "day": 15})
     assert resp.status_code == 200
@@ -49,6 +49,15 @@ def test_api_calculate_ok(client):
         "diff_label": "1200日後 / 3年104日後",
         "cls": "future",
     }
+
+
+def test_api_calculate_negative_year_is_bc(client):
+    """負の年（歴史年代）が API 経由で受理され、BC 表記のラベルが返る。"""
+    resp = client.get("/api/calculate", query_string={"year": -100, "month": 3, "day": 1})
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["ok"] is True
+    assert data["date_label"].startswith("BC100年3月1日")
 
 
 def test_api_calculate_invalid_date_returns_ok_false(client):
@@ -69,29 +78,6 @@ def test_api_calculate_year_out_of_range_returns_ok_false(client):
     assert "error" in data
 
 
-def test_api_calculate_content_type_is_json(client):
-    """正常時も 400 時も Content-Type は application/json。
-
-    HTML 側は「JSON でない応答＝通信エラー」で切り分けるので、この content-type が
-    崩れると正常な ok:false（存在しない日付など）が通信エラー表示に化ける。行カバレッジ
-    では検知できない契約なので、両ケースで明示的に固定する。
-    """
-    ok = client.get("/api/calculate", query_string={"year": 2030, "month": 3, "day": 15})
-    assert ok.content_type.startswith("application/json")
-    bad = client.get("/api/calculate", query_string={"year": "abc", "month": 3, "day": 15})
-    assert bad.status_code == 400
-    assert bad.content_type.startswith("application/json")
-
-
-def test_api_calculate_negative_year_is_bc(client):
-    """負の年（歴史年代）が API 経由で受理され、BC 表記のラベルが返る。"""
-    resp = client.get("/api/calculate", query_string={"year": -100, "month": 3, "day": 1})
-    assert resp.status_code == 200
-    data = resp.get_json()
-    assert data["ok"] is True
-    assert data["date_label"].startswith("BC100年3月1日")
-
-
 @pytest.mark.parametrize("query", [
     {"year": "abc", "month": 3, "day": 15},    # year が文字
     {"year": "", "month": 3, "day": 15},       # year が空
@@ -106,16 +92,30 @@ def test_api_calculate_non_integer_returns_400(client, query):
 
 
 @pytest.mark.parametrize("query", [
-    {"year": 2030, "month": 3},                # day が欠落
-    {"year": 2030, "day": 15},                 # month が欠落
     {"month": 3, "day": 15},                   # year が欠落
+    {"year": 2030, "day": 15},                 # month が欠落
+    {"year": 2030, "month": 3},                # day が欠落
     {},                                        # すべて欠落
 ])
-def test_api_calculate_any_missing_param_returns_400(client, query):
+def test_api_calculate_missing_param_returns_400(client, query):
     """どのパラメータでも、欠けていれば（KeyError）400。"""
     resp = client.get("/api/calculate", query_string=query)
     assert resp.status_code == 400
     assert resp.get_json()["ok"] is False
+
+
+def test_api_calculate_content_type_is_json(client):
+    """正常時も 400 のときも Content-Type は application/json。
+
+    HTML 側は「JSON でない応答 = 通信エラー」で切り分けるので、この Content-Type が
+    崩れると正常な ok=False（存在しない日付など）が通信エラー表示に化ける。カバレッジ
+    では検知できない契約なので、両ケースで明示的に固定する。
+    """
+    ok = client.get("/api/calculate", query_string={"year": 2030, "month": 3, "day": 15})
+    assert ok.content_type.startswith("application/json")
+    bad = client.get("/api/calculate", query_string={"year": "abc", "month": 3, "day": 15})
+    assert bad.status_code == 400
+    assert bad.content_type.startswith("application/json")
 
 
 @pytest.mark.parametrize("path", [
