@@ -1,29 +1,20 @@
 # 日数計算機
 
+- 入力した日付と今日の差分を日数で表示（差分が1年以上なら年数を併記）
+- 紀元前999年〜西暦9999年に対応（紀元前の年は負数で入力）
+
 **https://datecalc.duckdns.org/**
 
 <br>
 
 ---
 
-## 機能
-
-- 入力した日付と今日の差分を日数で表示（差分が1年以上なら年数を併記）
-- 紀元前999年〜西暦9999年に対応（紀元前の年は負数で入力）
-- 曜日を表示
-
-<br>
-
----
-
-## 構築内容
+## 構築概要
 
 - AWS EC2上にNginx（リバースプロキシとTLS終端）を含むコンテナ構成を構築
 - GitHub ActionsでCI/CDを構築し、テストからデプロイまでを自動化
 - OIDCとSSMを使用し、アクセスキーやSSH鍵をGitHubに保存しないデプロイを実現
 - デプロイ後のスモークテストと失敗時の自動ロールバックを実装
-
-※ Nginxを脆弱性修正版の1.30.9（2026/12/09公開）に更新
 
 <br>
 
@@ -35,10 +26,22 @@
 
 | 分類 | 技術 |
 |---|---|
-| AWS | EC2、IAM（OIDC）、Systems Manager（SSM）、CloudWatch Logs |
-| インフラ | Docker、Docker Compose、Nginx、Let's Encrypt（Certbot） |
-| CI/CD | GitHub Actions、GitHub Container Registry（GHCR） |
+| AWS | EC2、IAM (OIDC)、Systems Manager (SSM)、CloudWatch Logs |
+| インフラ | Docker、Docker Compose、Nginx、Let's Encrypt (Certbot) |
+| CI/CD | GitHub Actions、GitHub Container Registry (GHCR) |
 | アプリ | Python、Flask、Gunicorn、pytest、HTML、CSS、JavaScript |
+
+<br>
+
+---
+
+## AWS構成
+
+<br>
+
+<p align="center">
+  <img src="docs/aws-architecture.svg" alt="AWS構成図" width="700">
+</p>
 
 <br>
 
@@ -141,6 +144,7 @@ datecalc/
 │   └── requirements.txt            # 依存パッケージ（flask・gunicorn）
 │
 ├── docs/
+│   ├── aws-architecture.svg        # AWS構成図
 │   ├── cicd-pipeline.svg           # CI/CDパイプライン図
 │   └── container-architecture.svg  # コンテナ構成図
 │
