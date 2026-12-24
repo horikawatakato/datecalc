@@ -4,13 +4,19 @@ on:
   push:
     branches: [main]
     paths-ignore:
+      - '.gitignore'
+      - 'LICENSE'
       - 'README.md'
       - 'docs/**'
+      - 'terraform/**'
   pull_request:
     branches: [main]
     paths-ignore:
+      - '.gitignore'
+      - 'LICENSE'
       - 'README.md'
       - 'docs/**'
+      - 'terraform/**'
   workflow_dispatch:   # 手動トリガー
 
 # 既定は権限なし。各ジョブで必要な権限だけを付与する。

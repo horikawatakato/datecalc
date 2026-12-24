@@ -27,6 +27,14 @@ certbot/
 *.pem
 *.key
 
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfbackend
+*.tfplan
+
 # 一時ファイル
 # SSM デプロイ（CI ランナー）が生成する一時ファイル
 params.json

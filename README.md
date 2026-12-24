@@ -12,6 +12,7 @@
 ## 構築概要
 
 - AWS EC2上にNginx（リバースプロキシとTLS終端）を含むコンテナ構成を構築
+- 稼働中のAWS環境をTerraformでコード化し、Gitによる構成管理を実現
 - GitHub ActionsでCI/CDを構築し、テストからデプロイまでを自動化
 - OIDCとSSMを使用し、アクセスキーやSSH鍵をGitHubに保存しないデプロイを実現
 - デプロイ後のスモークテストと失敗時の自動ロールバックを実装
@@ -27,7 +28,7 @@
 | 分類 | 技術 |
 |---|---|
 | AWS | EC2、IAM (OIDC)、Systems Manager (SSM)、CloudWatch Logs |
-| インフラ | Docker、Docker Compose、Nginx、Let's Encrypt (Certbot) |
+| インフラ | Terraform、Docker、Docker Compose、Nginx、Let's Encrypt (Certbot) |
 | CI/CD | GitHub Actions、GitHub Container Registry (GHCR) |
 | アプリ | Python、Flask、Gunicorn、pytest、HTML、CSS、JavaScript |
 
@@ -154,6 +155,15 @@ datecalc/
 │
 ├── scripts/
 │   └── bootstrap-https.sh          # HTTPS初回セットアップスクリプト
+│
+├── terraform/
+│   ├── .terraform.lock.hcl         # プロバイダーのバージョン固定
+│   ├── ec2.tf                      # EC2・Elastic IP
+│   ├── iam.tf                      # IAMロール・OIDCプロバイダー
+│   ├── logs.tf                     # ロググループ（CloudWatch Logs）
+│   ├── security_group.tf           # セキュリティグループ
+│   ├── variables.tf                # 変数定義
+│   └── versions.tf                 # Terraform設定（バージョン・バックエンド）
 │
 ├── .gitattributes                  # 改行コード設定（LF固定）
 ├── .gitignore                      # Git管理除外設定
